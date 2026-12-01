@@ -889,6 +889,12 @@ a.rdlbtn:hover{transform:translateY(-2px)}
 .mkside .pbox p{font-size:25px!important;line-height:1.45!important}
 .mkside .mknote{margin:0;font-size:23px}
 .gal.mk1 .ph{height:560px}
+.rdsub{font-size:34px;font-weight:700;color:var(--deep)}
+.rdnames{font-size:28px;font-weight:600;color:var(--ink);text-align:center;line-height:1.5;max-width:90%}
+.racover{align-items:center;justify-content:center;gap:22px}
+.racover .rast{font-size:110px;color:var(--c);text-align:center}
+.racover .rdsub{font-size:54px}
+.racover .rdnames{font-size:44px}
 .box{height:800px}
 .box .content{flex:1}
 .content:has(>.pwrap:only-child){display:flex;flex-direction:column;justify-content:center}
@@ -1054,7 +1060,7 @@ function roomsInit(){const P=document.getElementById('roomPanel'),root=document.
   if(t.closest('.rdcancel')){RD.form=false;rdDraw();return}
   if(t.closest('.rdsave')){rdSave();return}
   const th=t.closest('.rdth');if(th){RD.i=+th.dataset.i;rdDraw();return}
-  const nv=t.closest('.rdnav');if(nv&&!nv.disabled){RD.i=Math.max(0,Math.min(RD.posts.length-1,RD.i+(+nv.dataset.d)));rdDraw()}});
+  const nv=t.closest('.rdnav');if(nv&&!nv.disabled){RD.i=Math.max(0,Math.min(RD.posts.length,RD.i+(+nv.dataset.d)));rdDraw()}});
  root.addEventListener('change',e=>{const t=e.target,msg=root.querySelector('.rdmsg');
   if(t.classList.contains('rdimgin')){const f=t.files[0];if(!f)return;shrinkImage(f).then(d=>{RD.img=d;RD.file=null;root.querySelector('.rdpick').textContent='תמונה: '+f.name}).catch(()=>{msg.textContent='לא הצלחנו לקרוא את התמונה.'})}
   if(t.classList.contains('rdfilein')){const f=t.files[0];if(!f)return;if(f.size>PAD_MAX_FILE){t.value='';msg.textContent='הקובץ גדול מדי. עד 20MB.';return}msg.textContent='';
@@ -1067,7 +1073,7 @@ function rdOpen(n){RD.n=n;RD.posts=[];RD.i=0;RD.sig='';RD.loaded=false;RD.form=f
 function rdCloseDeck(){clearInterval(RD.timer);const root=document.getElementById('roomsRoot');if(root)root.classList.remove('deck');const b=document.getElementById('rdBox');if(b)b.innerHTML=''}
 function rdLoad(toLast){if(!IDEAS_API){setTimeout(()=>rdLoad(toLast),800);return}const n=RD.n;
  jsonp(IDEAS_API+'?action=pad&board='+encodeURIComponent(rdBoard(n))).then(r=>{if(!r||!r.ok||n!==RD.n)return;const sig=r.posts.map(p=>p.id).join(',');const first=!RD.loaded;RD.loaded=true;
-  if(sig===RD.sig&&!first&&!toLast)return;RD.sig=sig;RD.posts=r.posts;if(toLast||RD.i>=RD.posts.length)RD.i=Math.max(0,RD.posts.length-1);if(!RD.form)rdDraw()}).catch(()=>{})}
+  if(sig===RD.sig&&!first&&!toLast)return;RD.sig=sig;RD.posts=r.posts;if(toLast||RD.i>RD.posts.length)RD.i=RD.posts.length;if(!RD.form)rdDraw()}).catch(()=>{})}
 function rdMedia(p){const im=padImgs(p)[0];if(im)return `<img class="rdimg" src="${esc(im)}" alt="" onerror="padImgRetry(this)">`;
  if(p.file){const t=p.fileType||'';if(/^audio\//.test(t))return `<div class="rdaud"><audio controls preload="none" src="${drivePlay(p.file)}"></audio></div>`;
   if(/^video\//.test(t)||t==='application/pdf')return `<iframe class="rdframe" src="${driveFrame(p.file)}" allow="autoplay" allowfullscreen></iframe>`;
@@ -1077,7 +1083,8 @@ function rdLink(p){const u=String(p.link||'').trim();return /^https?:\/\//i.test
 function rdIsBtn(p){return /^linkbtn:/.test(p.text||'')}
 function rdTitle(p){const u=rdLink(p),t=esc(p.title||'');return u&&t&&!rdIsBtn(p)?`<a class="rdlnk" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t}
 function rdBtn(p){const u=rdLink(p);if(!u||(!rdIsBtn(p)&&p.title))return '';return `<a class="rdlbtn" href="${esc(u)}" target="_blank" rel="noopener">${esc(String(p.text||'').replace(/^linkbtn:/,'')||'לקישור')}</a>`}
-function rdDraw(){const box=document.getElementById('rdBox');if(!box)return;const r=ROOMS[RD.n],n=RD.posts.length,p=RD.posts[RD.i];box.style.setProperty('--c',r.c);
+const rdNames=ps=>[...new Set(ps.map(q=>String(q.name||'').trim()).filter(Boolean))];
+function rdDraw(){const box=document.getElementById('rdBox');if(!box)return;const r=ROOMS[RD.n],names=rdNames(RD.posts),n=RD.posts.length+1,p=RD.i>0?RD.posts[RD.i-1]:null;box.style.setProperty('--c',r.c);
  const slide=RD.form?`<div class="rdform"><b class="rdft">השקף של היוזמה שלי</b>
    <input class="rdname" maxlength="40" placeholder="השם שלי" value="${esc(lsGet('rdNames'+RD.n,''))}">
    <input class="rdtitle" maxlength="120" placeholder="שם היוזמה והסלוגן">
@@ -1087,10 +1094,10 @@ function rdDraw(){const box=document.getElementById('rdBox');if(!box)return;cons
    <span class="rdpick">תמונה, או קובץ וידאו / שמע עד 20MB</span>
    <div class="rdpickrow"><button type="button" class="rdbtn rdsave">הוספה למצגת</button><button type="button" class="rdbtn2 rdcancel">ביטול</button><span class="rdmsg"></span></div></div>`
   :p?`<div class="rdslide"><b class="rdst">${rdTitle(p)}</b><div class="rdmed">${rdMedia(p)}</div>${rdBtn(p)}<span class="rdwho">${esc(p.name||'')}</span></div>`
-  :`<div class="rdslide rdempty"><b class="rdst">${RD.loaded?'חדר מס׳ '+(RD.n+1):'טוען...'}</b><span class="rdhint">${RD.loaded?'עוד אין שקפים. לוחצים על הפלוס ומוסיפים שקף.':''}</span></div>`;
+  :`<div class="rdslide rdempty"><b class="rdst">${RD.loaded?'חדר '+(RD.n+1):'טוען...'}</b><span class="rdsub">${RD.loaded?esc(r.s):''}</span>${names.length?`<span class="rdnames">${names.map(esc).join(' · ')}</span>`:''}<span class="rdhint">${RD.loaded&&n===1?'עוד אין שקפים. לוחצים על הפלוס ומוסיפים שקף.':''}</span></div>`;
  box.innerHTML=`<div class="rdhd"><button type="button" class="rdbtn2 rdback">חזרה לדלתות</button><b>חדר ${RD.n+1} · ${esc(r.s)}</b><span class="rdcount">${n?`שקף ${RD.i+1} מתוך ${n}`:''}</span></div>
   <div class="rdbody"><div class="rdstage"><button type="button" class="rdnav" data-d="-1"${RD.i>0&&!RD.form?'':' disabled'}>${IC.prev}</button>${slide}<button type="button" class="rdnav" data-d="1"${RD.i<n-1&&!RD.form?'':' disabled'}>${IC.next}</button></div>
-  <div class="rdstrip">${RD.posts.map((q,i)=>`<button type="button" class="rdth${i===RD.i&&!RD.form?' on':''}" data-i="${i}"><em>${i+1}</em><span>${esc(q.title||q.fileName||'שקף')}</span></button>`).join('')}<button type="button" class="rdadd" title="שקף חדש">+</button></div></div>`}
+  <div class="rdstrip"><button type="button" class="rdth${RD.i===0&&!RD.form?' on':''}" data-i="0"><em>1</em><span>פתיחה</span></button>${RD.posts.map((q,i)=>`<button type="button" class="rdth${i+1===RD.i&&!RD.form?' on':''}" data-i="${i+1}"><em>${i+2}</em><span>${esc(q.title||q.fileName||'שקף')}</span></button>`).join('')}<button type="button" class="rdadd" title="שקף חדש">+</button></div></div>`}
 function rdForm(){RD.form=true;RD.img=null;RD.file=null;rdDraw();const t=document.querySelector('.rdtitle');if(t)t.focus()}
 function rdSave(){const root=document.getElementById('roomsRoot'),msg=root.querySelector('.rdmsg'),btn=root.querySelector('.rdsave');
  const name=root.querySelector('.rdname').value.trim(),title=root.querySelector('.rdtitle').value.trim();
@@ -1110,7 +1117,7 @@ function raEl(){let el=document.getElementById('raShow');if(!el){el=document.cre
 function raOpen(){const el=raEl();RA.on=true;RA.list=[];RA.i=0;el.classList.add('on');el.innerHTML='<div class="ramsg">טוען את המצגות...</div><button type="button" class="rax" title="סגירה">×</button>';
  if(!IDEAS_API){el.querySelector('.ramsg').textContent='המצגות עוד לא מחוברות. נסו שוב בעוד רגע.';return}
  const one=n=>jsonp(IDEAS_API+'?action=pad&board='+encodeURIComponent(rdBoard(n))).catch(()=>jsonp(IDEAS_API+'?action=pad&board='+encodeURIComponent(rdBoard(n)))).then(r=>r&&r.ok?r.posts:[]).catch(()=>[]);
- Promise.all(ROOMS.map((r,n)=>one(n))).then(all=>{if(!RA.on)return;RA.list=[];all.forEach((ps,n)=>ps.forEach(q=>RA.list.push({p:q,n})));RA.i=0;raDraw()})}
+ Promise.all(ROOMS.map((r,n)=>one(n))).then(all=>{if(!RA.on)return;RA.list=[];all.forEach((ps,n)=>{if(!ps.length)return;RA.list.push({cover:true,n,names:rdNames(ps)});ps.forEach(q=>RA.list.push({p:q,n}))});RA.i=0;raDraw()})}
 function raClose(){RA.on=false;const el=document.getElementById('raShow');if(el){el.classList.remove('on');el.innerHTML=''}}
 function raGo(d){if(!RA.list.length)return;RA.i=Math.max(0,Math.min(RA.list.length-1,RA.i+d));raDraw()}
 function raDraw(){const el=raEl(),n=RA.list.length,x=RA.list[RA.i];
@@ -1118,7 +1125,7 @@ function raDraw(){const el=raEl(),n=RA.list.length,x=RA.list[RA.i];
  const r=ROOMS[x.n],p=x.p;el.style.setProperty('--c',r.c);
  el.innerHTML=`<div class="ratop"><em>חדר ${x.n+1}</em><b>${esc(r.s)}</b><span class="rasp"></span><span class="racount">שקף ${RA.i+1} מתוך ${n}</span><button type="button" class="rafull" title="מסך מלא">${IC.full}</button><button type="button" class="rax" title="סגירה">×</button></div>
   <div class="ramain"><button type="button" class="ranav" data-d="-1"${RA.i>0?'':' disabled'}>${IC.prev}</button>
-   <div class="raslide"><b class="rast">${rdTitle(p)}</b><div class="ramed">${rdMedia(p)}</div>${rdBtn(p)}<span class="rawho">${esc(p.name||'')}</span></div>
+   ${x.cover?`<div class="raslide racover"><b class="rast">חדר ${x.n+1}</b><span class="rdsub">${esc(r.s)}</span><span class="rdnames">${x.names.map(esc).join(' · ')}</span></div>`:`<div class="raslide"><b class="rast">${rdTitle(p)}</b><div class="ramed">${rdMedia(p)}</div>${rdBtn(p)}<span class="rawho">${esc(p.name||'')}</span></div>`}
    <button type="button" class="ranav" data-d="1"${RA.i<n-1?'':' disabled'}>${IC.next}</button></div>`}
 document.addEventListener('keydown',e=>{if(!RA.on)return;if(e.key==='Escape'){raClose();return}if(e.key==='ArrowLeft'||e.key===' '){e.preventDefault();raGo(1)}else if(e.key==='ArrowRight'){e.preventDefault();raGo(-1)}});
 /* ===== כרטיסיות למידה: דוגמה שמתהפכת בלחיצה ===== */
