@@ -792,6 +792,17 @@ a.fchip:hover{border-color:#E2448F;transform:translateY(-2px)}
 .rdform{gap:14px;justify-content:center}
 .rdft{font-size:30px;color:var(--c)}
 .rdform input.rdname,.rdform input.rdtitle{font:500 24px 'Heebo',sans-serif;border:2px solid #D9E4EA;border-radius:12px;padding:10px 16px;width:100%}
+.rdform input.rdlink,.rdform input.rdlbl{font:500 20px 'Heebo',sans-serif;border:2px solid #D9E4EA;border-radius:12px;padding:8px 14px}
+.rdform input.rdlink{width:100%;text-align:left}
+.rdform input.rdlbl{flex:1;min-width:200px}
+.rdlk{font-size:20px;color:var(--deep);font-weight:500}
+.rdlk label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.rdlk input[type=radio]{width:20px;height:20px;accent-color:var(--c)}
+.rdform{gap:8px}
+a.rdlnk{color:inherit;text-decoration:underline;text-decoration-color:var(--c);text-underline-offset:6px}
+a.rdlbtn{align-self:center;flex:0 0 auto;font:700 24px 'Heebo',sans-serif;background:var(--c);color:#fff;border-radius:999px;padding:8px 34px;text-decoration:none;margin-bottom:6px;box-shadow:0 4px 10px rgba(11,79,124,.2)}
+a.rdlbtn:hover{transform:translateY(-2px)}
+.raslide a.rdlbtn{font-size:30px;padding:10px 44px}
 .rdform input:focus{outline:0;border-color:var(--c)}
 .rdpickrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .rdpick{font-size:20px;color:var(--muted)}
@@ -972,7 +983,7 @@ a.fchip:hover{border-color:#E2448F;transform:translateY(-2px)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 /* ===== הגדרות ===== */
-const SESSION='2';const CK='zehe';const DK='10'+SESSION;
+const SESSION='2';const CK='zahav';const DK='10'+SESSION;
 const SHEET_ID='1jZSeNE40Kd5q3K09NQ1xOOg1wJtwcPlyOx9acNoUfdg'; // משאבים, הקלטה ומשוב נלקחים מהגיליון
 const LINKS={ideas:'',drive:'',padlet:'',feedback:'',deck:'',rec:''}; // deck = המצגת המשותפת של החדרים (בגיליון: סוג "מצגת") · rec = קישור להקלטה (יוטיוב). אפשר גם בגיליון: סוג "הקלטה"
 const EXTRA=[]; // משאבים נוספים
@@ -1061,14 +1072,21 @@ function rdMedia(p){const im=padImgs(p)[0];if(im)return `<img class="rdimg" src=
  if(p.file){const t=p.fileType||'';if(/^audio\//.test(t))return `<div class="rdaud"><audio controls preload="none" src="${drivePlay(p.file)}"></audio></div>`;
   if(/^video\//.test(t)||t==='application/pdf')return `<iframe class="rdframe" src="${driveFrame(p.file)}" allow="autoplay" allowfullscreen></iframe>`;
   return `<a class="pcfile" href="${driveView(p.file)}" target="_blank" rel="noopener">${IC.file}<span>${esc(p.fileName||'קובץ')}</span></a>`}return ''}
+/* קישור בשקף: על הכותרת (טקסט) או על כפתור (צורה). הקישור נשמר בשדה link, וכפתור מסומן בשדה text כך: linkbtn:הכיתוב */
+function rdLink(p){const u=String(p.link||'').trim();return /^https?:\/\//i.test(u)?u:''}
+function rdIsBtn(p){return /^linkbtn:/.test(p.text||'')}
+function rdTitle(p){const u=rdLink(p),t=esc(p.title||'');return u&&t&&!rdIsBtn(p)?`<a class="rdlnk" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t}
+function rdBtn(p){const u=rdLink(p);if(!u||(!rdIsBtn(p)&&p.title))return '';return `<a class="rdlbtn" href="${esc(u)}" target="_blank" rel="noopener">${esc(String(p.text||'').replace(/^linkbtn:/,'')||'לקישור')}</a>`}
 function rdDraw(){const box=document.getElementById('rdBox');if(!box)return;const r=ROOMS[RD.n],n=RD.posts.length,p=RD.posts[RD.i];box.style.setProperty('--c',r.c);
  const slide=RD.form?`<div class="rdform"><b class="rdft">השקף של היוזמה שלי</b>
    <input class="rdname" maxlength="40" placeholder="השם שלי" value="${esc(lsGet('rdNames'+RD.n,''))}">
    <input class="rdtitle" maxlength="120" placeholder="שם היוזמה והסלוגן">
+   <input class="rdlink" maxlength="400" dir="ltr" placeholder="קישור (לא חובה)">
+   <div class="rdpickrow rdlk"><span>הקישור יהיה על:</span><label><input type="radio" name="rdlm" value="t" checked> הכותרת</label><label><input type="radio" name="rdlm" value="b"> כפתור</label><input class="rdlbl" maxlength="30" placeholder="מה כתוב על הכפתור"></div>
    <div class="rdpickrow"><label class="rdbtn2">הלוגו או המוקאפ שלי<input class="rdimgin" type="file" accept="image/*" hidden></label><label class="rdbtn2">הוספת קובץ<input class="rdfilein" type="file" accept="audio/*,video/*,.pdf" hidden></label></div>
    <span class="rdpick">תמונה, או קובץ וידאו / שמע עד 20MB</span>
    <div class="rdpickrow"><button type="button" class="rdbtn rdsave">הוספה למצגת</button><button type="button" class="rdbtn2 rdcancel">ביטול</button><span class="rdmsg"></span></div></div>`
-  :p?`<div class="rdslide"><b class="rdst">${esc(p.title||'')}</b><div class="rdmed">${rdMedia(p)}</div><span class="rdwho">${esc(p.name||'')}</span></div>`
+  :p?`<div class="rdslide"><b class="rdst">${rdTitle(p)}</b><div class="rdmed">${rdMedia(p)}</div>${rdBtn(p)}<span class="rdwho">${esc(p.name||'')}</span></div>`
   :`<div class="rdslide rdempty"><b class="rdst">${RD.loaded?'חדר מס׳ '+(RD.n+1):'טוען...'}</b><span class="rdhint">${RD.loaded?'עוד אין שקפים. לוחצים על הפלוס ומוסיפים שקף.':''}</span></div>`;
  box.innerHTML=`<div class="rdhd"><button type="button" class="rdbtn2 rdback">חזרה לדלתות</button><b>חדר ${RD.n+1} · ${esc(r.s)}</b><span class="rdcount">${n?`שקף ${RD.i+1} מתוך ${n}`:''}</span></div>
   <div class="rdbody"><div class="rdstage"><button type="button" class="rdnav" data-d="-1"${RD.i>0&&!RD.form?'':' disabled'}>${IC.prev}</button>${slide}<button type="button" class="rdnav" data-d="1"${RD.i<n-1&&!RD.form?'':' disabled'}>${IC.next}</button></div>
@@ -1076,10 +1094,13 @@ function rdDraw(){const box=document.getElementById('rdBox');if(!box)return;cons
 function rdForm(){RD.form=true;RD.img=null;RD.file=null;rdDraw();const t=document.querySelector('.rdtitle');if(t)t.focus()}
 function rdSave(){const root=document.getElementById('roomsRoot'),msg=root.querySelector('.rdmsg'),btn=root.querySelector('.rdsave');
  const name=root.querySelector('.rdname').value.trim(),title=root.querySelector('.rdtitle').value.trim();
- if(!name){msg.textContent='כתבו את השם שלכם.';return}if(!title&&!RD.img&&!RD.file){msg.textContent='השקף ריק.';return}
+ let link=root.querySelector('.rdlink').value.trim();if(link&&!/^https?:\/\//i.test(link))link='https://'+link;
+ const asBtn=!!link&&root.querySelector('input[name=rdlm]:checked').value==='b',text=asBtn?'linkbtn:'+root.querySelector('.rdlbl').value.trim():'';
+ if(!name){msg.textContent='כתבו את השם שלכם.';return}if(!title&&!RD.img&&!RD.file&&!link){msg.textContent='השקף ריק.';return}
+ if(link&&!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(link)){msg.textContent='הקישור לא תקין.';return}
  if(!IDEAS_API){msg.textContent='המצגת עוד לא מחוברת. נסו שוב בעוד רגע.';return}
  lsSet('rdNames'+RD.n,name);btn.disabled=true;msg.textContent=RD.file?'מעלה קובץ, זה לוקח רגע...':RD.img?'מעלה תמונה...':'שומר...';
- fetch(IDEAS_API,{method:'POST',body:JSON.stringify({action:'padAdd',board:rdBoard(RD.n),course:COURSE,post:{name,title,text:'',link:'',shelf:''},file:RD.file,images:RD.img?[{type:'image/jpeg',data:RD.img}]:[],image:RD.img?{type:'image/jpeg',data:RD.img}:null})})
+ fetch(IDEAS_API,{method:'POST',body:JSON.stringify({action:'padAdd',board:rdBoard(RD.n),course:COURSE,post:{name,title,text,link,shelf:''},file:RD.file,images:RD.img?[{type:'image/jpeg',data:RD.img}]:[],image:RD.img?{type:'image/jpeg',data:RD.img}:null})})
   .then(r=>r.json()).then(r=>{if(!r||!r.ok)throw new Error(r&&r.error||'שגיאה');RD.form=false;RD.img=null;RD.file=null;rdLoad(true)})
   .catch(e=>{msg.textContent='לא הצלחנו לשמור: '+e.message;btn.disabled=false})}
 /* ===== הקרנת כל המצגות: השקפים של כל החדרים ברצף, על כל המסך ===== */
@@ -1097,7 +1118,7 @@ function raDraw(){const el=raEl(),n=RA.list.length,x=RA.list[RA.i];
  const r=ROOMS[x.n],p=x.p;el.style.setProperty('--c',r.c);
  el.innerHTML=`<div class="ratop"><em>חדר ${x.n+1}</em><b>${esc(r.s)}</b><span class="rasp"></span><span class="racount">שקף ${RA.i+1} מתוך ${n}</span><button type="button" class="rafull" title="מסך מלא">${IC.full}</button><button type="button" class="rax" title="סגירה">×</button></div>
   <div class="ramain"><button type="button" class="ranav" data-d="-1"${RA.i>0?'':' disabled'}>${IC.prev}</button>
-   <div class="raslide"><b class="rast">${esc(p.title||'')}</b><div class="ramed">${rdMedia(p)}</div><span class="rawho">${esc(p.name||'')}</span></div>
+   <div class="raslide"><b class="rast">${rdTitle(p)}</b><div class="ramed">${rdMedia(p)}</div>${rdBtn(p)}<span class="rawho">${esc(p.name||'')}</span></div>
    <button type="button" class="ranav" data-d="1"${RA.i<n-1?'':' disabled'}>${IC.next}</button></div>`}
 document.addEventListener('keydown',e=>{if(!RA.on)return;if(e.key==='Escape'){raClose();return}if(e.key==='ArrowLeft'||e.key===' '){e.preventDefault();raGo(1)}else if(e.key==='ArrowRight'){e.preventDefault();raGo(-1)}});
 /* ===== כרטיסיות למידה: דוגמה שמתהפכת בלחיצה ===== */
@@ -1268,7 +1289,7 @@ function wheelInit(){const b=$b();wDraw();wCount();loadNames();clearInterval(win
    הכול נשמר בגיליון דרך הסקריפט משאבי-השתלמויות.gs */
 const PAD_ID='products-'+CK+SESSION;
 /* שם הקורס: הקבצים נשמרים בדרייב בתיקייה "תוצרי השתלמויות" > COURSE */
-const COURSE='זהה';
+const COURSE='זהב';
 const PAD_BG={sky:'linear-gradient(135deg,#CFE8FA,#EEF9FC)',mint:'linear-gradient(135deg,#CFF3E6,#F1FFF8)',peach:'linear-gradient(135deg,#FFD9C7,#FFF3EA)',lemon:'linear-gradient(135deg,#FFEDA8,#FFFAE3)',lavender:'linear-gradient(135deg,#DCD2FF,#F5F1FF)',pink:'linear-gradient(135deg,#FFD3E3,#FFF2F7)',cork:'radial-gradient(#B9895B 1.2px,transparent 1.6px) 0 0/16px 16px,#D6A97B',navy:'linear-gradient(135deg,#0B4F7C,#2B78C5)'};
 const PAD_BG_NAMES={sky:'שמיים',mint:'מנטה',peach:'אפרסק',lemon:'לימון',lavender:'לבנדר',pink:'ורוד',cork:'שעם',navy:'כחול כהה'};
 const IC={pdf:'<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 19h14"/></svg>',file:'<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',play:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v5l4-2.5z"/><path d="M8 21h8"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>',auto:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></svg>',prev:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',full:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',shrink:'<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',heart:'<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 4.3 2.4.7-1.2 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>',
